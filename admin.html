@@ -34,7 +34,7 @@
   <main class="adm__main wrap">
     <section class="adm__kpis" aria-label="Chiffres clés">
       <div class="kpi"><p class="kpi__label">Billets vendus</p><p class="kpi__value" data-k-sold>—</p><p class="kpi__sub" data-k-sold-sub></p></div>
-      <div class="kpi"><p class="kpi__label">Recette</p><p class="kpi__value" data-k-rev>—</p><p class="kpi__sub">F CFA encaissés via Chariow</p></div>
+      <div class="kpi"><p class="kpi__label">Recette</p><p class="kpi__value" data-k-rev>—</p><p class="kpi__sub" data-k-rev-sub>F CFA encaissés via Chariow</p></div>
       <div class="kpi"><p class="kpi__label">Entrées</p><p class="kpi__value" data-k-in>—</p><p class="kpi__sub" data-k-in-sub></p></div>
       <div class="kpi"><p class="kpi__label">Rythme</p><p class="kpi__value" data-k-pace>—</p><p class="kpi__sub">entrées sur les 15 dernières minutes</p></div>
     </section>
@@ -46,6 +46,32 @@
           <thead><tr><th scope="col">Catégorie</th><th scope="col">Vendus</th><th scope="col">Recette</th><th scope="col">Entrés</th><th scope="col" class="adm__bar-col">Taux d’entrée</th></tr></thead>
           <tbody data-tiers></tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="adm__card gch" aria-labelledby="gch-t">
+      <h2 class="adm__h" id="gch-t">Billet guichet</h2>
+      <p class="gch__lead">Pour une place payée hors ligne (espèces, Mobile Money direct). Le billet marche comme un billet acheté en ligne : QR code, entrée, fête foraine.</p>
+      <div class="gch__grid">
+        <form class="gch__form" data-gch novalidate>
+          <label class="field"><span>Titulaire</span><input name="holder" autocomplete="off" required maxlength="80" placeholder="Prénom et nom"><em class="field__err" data-err="holder"></em></label>
+          <label class="field"><span>WhatsApp</span><input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="01 97 00 00 00"><small class="field__help">Pour lui envoyer le billet. Facultatif.</small></label>
+          <div class="gch__pair">
+            <label class="field"><span>Catégorie</span><select name="tier" data-gch-tier></select><em class="field__err" data-err="tier"></em></label>
+            <label class="field"><span>Montant reçu (F)</span><input name="amount" type="number" inputmode="numeric" min="0" step="100" data-gch-amount><small class="field__help">0 pour une invitation.</small><em class="field__err" data-err="amount"></em></label>
+          </div>
+          <details class="gch__more">
+            <summary>Il a déjà un billet papier numéroté</summary>
+            <label class="field"><span>N° écrit sur son billet</span><input name="key" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="Laisser vide pour générer un code"><em class="field__err" data-err="key"></em></label>
+          </details>
+          <p class="ctrl-err" data-gch-err role="alert"></p>
+          <button class="btn btn--accent btn--block" type="submit" data-gch-go><span>Créer le billet</span><span class="btn__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></button>
+        </form>
+        <div class="gch__side">
+          <div class="gch__done" data-gch-done hidden tabindex="-1"></div>
+          <h3 class="gch__h">Derniers billets guichet</h3>
+          <ul class="gch__list" data-gch-list><li class="adm__empty">Aucun billet guichet pour l’instant.</li></ul>
+        </div>
       </div>
     </section>
 

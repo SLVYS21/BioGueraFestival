@@ -64,6 +64,7 @@
     setup.hidden = true;
     dash.hidden = false;
     refresh();
+    loadGuichet();
   }
 
   /* ---------- Rendu ---------- */
@@ -75,6 +76,8 @@
     $('[data-k-sold]').textContent = nf.format(tot.tickets);
     $('[data-k-sold-sub]').textContent = tot.revoked ? `dont ${nf.format(tot.revoked)} annulé${tot.revoked > 1 ? 's' : ''}` : 'toutes catégories';
     $('[data-k-rev]').textContent = nf.format(tot.revenue);
+    const g = d.guichet || { tickets: 0, revenue: 0 };
+    $('[data-k-rev-sub]').textContent = g.tickets ? `F CFA, dont ${nf.format(g.revenue)} F au guichet (${nf.format(g.tickets)} billet${g.tickets > 1 ? 's' : ''})` : 'F CFA encaissés via Chariow';
     $('[data-k-in]').textContent = nf.format(tot.entered);
     $('[data-k-in-sub]').textContent = valid ? `${Math.round((tot.entered / valid) * 100)} % des billets valides` : 'aucun billet valide';
     $('[data-k-pace]').textContent = nf.format(d.last15min);
@@ -166,6 +169,148 @@
     } catch {
       out.innerHTML = '<li class="adm__empty">Recherche impossible pour le moment.</li>';
     }
+  });
+
+  /* ---------- Billet guichet (payé hors ligne) ---------- */
+  const CATS = Object.fromEntries(B.categories.map((c) => [c.id, c]));
+  async function send(path, body) {
+    const r = await fetch(API + path, { method: 'POST', headers: { 'X-Admin-Pin': pin, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) throw Object.assign(new Error('pin'), { pin: true });
+    return { ok: r.ok, status: r.status, data };
+  }
+  const ticketUrl = (key) => new URL(`billet.html?k=${encodeURIComponent(key)}`, location.href).href;
+  // WhatsApp veut l'indicatif sans « + » : 01 97 00 00 00 (Bénin, 10 chiffres) → 2290197000000
+  function waNumber(raw) {
+    let d = String(raw || '').replace(/[^\d+]/g, '');
+    if (d.startsWith('+')) return d.slice(1);
+    if (d.startsWith('00')) return d.slice(2);
+    if (d.length === 10 || d.length === 8) return `229${d}`;
+    return d;
+  }
+  function message(t) {
+    const first = String(t.holder || '').trim().split(/\s+/)[0];
+    return [
+      `Bonjour${first ? ` ${first}` : ''}, voici votre billet ${NAMES[t.tier] || t.tier} pour le Festival Bio Guéra, vendredi 18 décembre 2026 à Porto-Novo.`,
+      '',
+      `N° de billet : ${t.key}`,
+      `Votre billet avec son QR code : ${ticketUrl(t.key)}`,
+      '',
+      'Présentez le QR code à l’entrée. Ce n° vous ouvre aussi le classement de la fête foraine.',
+    ].join('\n');
+  }
+  const waHref = (t) => `https://wa.me/${t.phone ? waNumber(t.phone) : ''}?text=${encodeURIComponent(message(t))}`;
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    const span = btn.querySelector('span') || btn;
+    const was = span.textContent;
+    span.textContent = 'Copié';
+    setTimeout(() => { span.textContent = was; }, 1600);
+  }
+  const actions = (t) => `
+    <a class="btn btn--light btn--sm" href="${esc(waHref(t))}" target="_blank" rel="noopener"><span>WhatsApp</span></a>
+    <button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(t.key)}"><span>Copier le message</span></button>`;
+
+  const gForm = $('[data-gch]');
+  const gTier = $('[data-gch-tier]');
+  const gAmount = $('[data-gch-amount]');
+  let amountTouched = false;
+  gTier.innerHTML = B.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.nom)} · ${nf.format(c.prix)} F</option>`).join('');
+  const fillAmount = () => { if (!amountTouched) gAmount.value = (CATS[gTier.value] || {}).prix ?? ''; };
+  gTier.addEventListener('change', fillAmount);
+  gAmount.addEventListener('input', () => { amountTouched = gAmount.value !== ''; });
+  fillAmount();
+
+  const known = new Map();   // clé → billet, pour les boutons de la liste
+  function paintGuichet(list) {
+    list.forEach((t) => known.set(t.key, t));
+    $('[data-gch-list]').innerHTML = list.length ? list.map((t) => {
+      const [kind, label] = STATUS[t.status] || STATUS.valid;
+      const cancel = t.status === 'valid' && !t.entries.used;
+      return `<li class="gch__item${t.status === 'revoked' ? ' is-off' : ''}">
+        <div class="adm__res-head"><b>${esc(t.holder)}</b><span class="chip chip--${kind}">${label}</span></div>
+        <p><span class="adm__sw adm__sw--${esc(t.tier)}" aria-hidden="true"></span>${esc(NAMES[t.tier] || t.tier)} · <code>${esc(t.key)}</code></p>
+        <p class="gch__meta">${t.amount != null ? `${nf.format(t.amount)} F` : 'montant non saisi'}${t.phone ? ` · ${esc(t.phone)}` : ''} · ${dt(t.issued_at)}</p>
+        ${t.status === 'revoked' ? '' : `<div class="gch__acts">${actions(t)}${cancel ? `<button class="gch__cancel" type="button" data-cancel="${esc(t.key)}">Annuler</button>` : ''}</div>`}
+      </li>`;
+    }).join('') : '<li class="adm__empty">Aucun billet guichet pour l’instant.</li>';
+  }
+  async function loadGuichet() {
+    try { paintGuichet((await call('/admin/guichet')).tickets); } catch { /* la liste reviendra au prochain essai */ }
+  }
+
+  gForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = gForm.elements;
+    const go = $('[data-gch-go]');
+    const err = $('[data-gch-err]');
+    gForm.querySelectorAll('.field.is-err').forEach((x) => x.classList.remove('is-err'));
+    err.textContent = '';
+    const fieldErr = (name, msg) => {
+      const em = gForm.querySelector(`[data-err="${name}"]`);
+      if (!em) { err.textContent = msg; return; }
+      em.textContent = msg;
+      em.closest('.field').classList.add('is-err');
+      if (name === 'key') gForm.querySelector('.gch__more').open = true;
+      f[name].focus();
+    };
+    if (!f.holder.value.trim()) return fieldErr('holder', 'Le nom figure sur le billet : obligatoire.');
+    if (go.disabled) return;
+    go.disabled = true;
+    go.classList.add('is-loading');
+    try {
+      const r = await send('/admin/guichet', {
+        holder: f.holder.value, phone: f.phone.value, tier: f.tier.value, amount: f.amount.value, key: f.key.value,
+      });
+      if (!r.ok) {
+        if (r.data.field) fieldErr(r.data.field, r.data.error);
+        else err.textContent = r.data.error || 'Création impossible pour le moment.';
+        return;
+      }
+      const t = r.data.ticket;
+      known.set(t.key, t);
+      const done = $('[data-gch-done]');
+      done.innerHTML = `
+        <p class="gch__ok">Billet créé pour <b>${esc(t.holder)}</b> · ${esc(NAMES[t.tier] || t.tier)}</p>
+        <p class="gch__key">${esc(t.key)}</p>
+        <div class="gch__acts">${actions(t)}<a class="btn btn--ghost btn--sm" href="${esc(ticketUrl(t.key))}" target="_blank" rel="noopener"><span>Voir le billet</span></a></div>
+        ${t.phone ? '' : '<p class="gch__meta">Pas de numéro : WhatsApp vous laissera choisir le contact.</p>'}`;
+      done.hidden = false;
+      done.focus();
+      const tier = f.tier.value;
+      gForm.reset();
+      f.tier.value = tier;
+      amountTouched = false;
+      fillAmount();
+      gForm.querySelector('.gch__more').open = false;
+      loadGuichet();
+      refresh();
+    } catch (x) {
+      if (x.pin) { $('[data-quit]').click(); return; }
+      err.textContent = 'Serveur injoignable. Le billet n’a pas été créé.';
+    } finally {
+      go.disabled = false;
+      go.classList.remove('is-loading');
+    }
+  });
+
+  $('.gch').addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { const t = known.get(c.dataset.copy); if (t) copy(message(t), c); return; }
+    const x = e.target.closest('[data-cancel]');
+    if (!x) return;
+    const t = known.get(x.dataset.cancel);
+    if (!t || !confirm(`Annuler le billet ${t.key} de ${t.holder} ?\nIl ne pourra plus servir à l’entrée et sort de la recette.`)) return;
+    x.disabled = true;
+    try {
+      const r = await send(`/admin/guichet/${encodeURIComponent(t.key)}/cancel`);
+      if (!r.ok) alert(r.data.error || 'Annulation impossible.');
+      loadGuichet();
+      refresh();
+    } catch { alert('Serveur injoignable.'); x.disabled = false; }
   });
 
   /* ---------- Export ---------- */
