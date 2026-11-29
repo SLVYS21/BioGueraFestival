@@ -231,22 +231,26 @@ body.menu-open .nav{color:#fff;background:transparent;box-shadow:none;-webkit-ba
 .hero__lead{max-width:46ch;font:500 clamp(16px,1.25vw,18px)/1.6 var(--f-ui);color:#E6EAFB;margin-bottom:var(--s6)}
 .hero__ctas{display:flex;flex-wrap:wrap;gap:var(--s3)}
 .hero__bar{position:relative;z-index:3;background:var(--blue-deep);border-top:6px solid var(--orange)}
-.hero__bar-in{display:flex;align-items:center;gap:var(--s7);min-height:112px;padding-block:var(--s4)}
+/* date | compte à rebours (centré) | horaires : colonnes latérales égales, le chrono reste au centre exact */
+.hero__bar-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--s6);min-height:124px;padding-block:var(--s4)}
 .hero__date{display:flex;align-items:center;gap:var(--s3)}
 .hero__date .d{font:200 76px/.8 var(--f-num);letter-spacing:-.02em}
 .hero__date .wd{display:flex;flex-direction:column;font:700 13px/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase}
 .hero__date .wd b{font:400 28px/1 var(--f-display);letter-spacing:.01em;margin-top:6px}
-.hero__events{display:flex;gap:var(--s6);padding-left:var(--s7);border-left:1px solid rgba(255,255,255,.22)}
+.hero__events{justify-self:end;display:flex;flex-direction:column;gap:var(--s2)}
 .hero__events li{display:flex;align-items:center;gap:var(--s3)}
-.hero__events .ic{width:30px;height:30px;fill:none;stroke:var(--orange);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;color:var(--orange)}
-.hero__events b{font:400 34px/1 var(--f-display)}
-.hero__events span{display:flex;flex-direction:column;font:800 13px/1.2 var(--f-ui);letter-spacing:.04em;text-transform:uppercase}
-.hero__events small{font:500 13px/1.3 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--on-blue-2);margin-top:2px}
-.countdown{margin-left:auto;text-align:right}
-.countdown__lbl{display:block;font:700 11px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;color:var(--on-blue-2);margin-bottom:8px}
-.countdown__val{font:300 40px/1 var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.countdown__val i{font:600 13px/1 var(--f-ui);font-style:normal;color:var(--orange-soft);margin:0 10px 0 3px}
-.countdown__val i:last-child{margin-right:0}
+.hero__events .ic{width:22px;height:22px;fill:none;stroke:var(--orange);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;color:var(--orange)}
+.hero__events b{font:400 24px/1 var(--f-display);min-width:2.1em}
+.hero__events span{display:flex;flex-direction:column;font:800 12px/1.2 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.hero__events small{font:500 12px/1.25 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--on-blue-2)}
+.countdown{text-align:center;padding-inline:var(--s7);border-inline:1px solid rgba(255,255,255,.18)}
+.countdown__lbl{display:block;font:700 11px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;color:var(--on-blue-2);margin-bottom:10px}
+.countdown__val{display:flex;justify-content:center;gap:var(--s5);font:300 clamp(44px,4.6vw,64px)/.9 var(--f-num);letter-spacing:.01em}
+.countdown .cd{display:flex;flex-direction:column;align-items:center;min-width:1.25em}
+.countdown .cd b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.countdown .cd i{margin-top:6px;font:700 10px/1 var(--f-ui);font-style:normal;letter-spacing:.2em;text-transform:uppercase;color:var(--on-blue-2)}
+.countdown .cd--s b{color:var(--orange-soft)} /* les secondes : la seule valeur qui bouge à l'œil, en accent */
+.countdown__val--txt{font-size:clamp(32px,3.2vw,44px);text-transform:uppercase}
 
 /* =========================================================================
    HISTOIRE
@@ -568,6 +572,8 @@ body.menu-open .nav{color:#fff;background:transparent;box-shadow:none;-webkit-ba
 @media (max-width:1100px){
   .lineup__grid{grid-template-columns:220px minmax(0,1fr) 220px;gap:var(--s4)}
   .hero__events{display:none}
+  .hero__bar-in{grid-template-columns:auto minmax(0,1fr)}
+  .countdown{justify-self:center;border-inline:0}
   .tok__n{width:32px;height:32px;font-size:15px}
   .tok__nm{font-size:9px}
 }
@@ -622,8 +628,9 @@ body.menu-open .nav{color:#fff;background:transparent;box-shadow:none;-webkit-ba
   .hero__statue{position:relative;right:auto;bottom:auto;width:150%;margin:-16px 0 -8px -28%;order:2;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
   .hero__bar{order:3}
   .hero__bar-in{flex-wrap:wrap;gap:var(--s4) var(--s5);padding-block:var(--s5)}
-  .countdown{margin-left:0;text-align:left;width:100%;padding-top:var(--s4);border-top:1px solid rgba(255,255,255,.18)}
-  .countdown__val{font-size:32px}
+  .hero__bar-in{display:flex}
+  .countdown{order:-1;width:100%;padding:0 0 var(--s4);border-inline:0;border-bottom:1px solid rgba(255,255,255,.18)}
+  .countdown__val{gap:var(--s4);font-size:clamp(40px,12vw,52px)}
   .hero__ctas .btn{width:100%}
   .shape--hero{display:none}
   .shape--story{width:140px;left:-50px;top:28px}

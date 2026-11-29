@@ -108,30 +108,35 @@
   const kickoff = new Date(D.kickoff).getTime();
   const show = new Date(D.showtime).getTime();
   const H = 3600e3;
+  const p2 = (n) => String(n).padStart(2, '0');
+  const cell = (n, u, s) => `<span class="cd${s ? ' cd--s' : ''}"><b>${n}</b><i>${u}</i></span>`;
   const tickCountdown = () => {
     const now = Date.now();
     const lbl = $('.countdown__lbl', cd);
     const val = $('.countdown__val', cd);
-    const dhm = (ms) => [Math.floor(ms / 864e5), Math.floor((ms % 864e5) / H), Math.floor((ms % H) / 6e4)];
+    const parts = (ms) => [Math.floor(ms / 864e5), Math.floor((ms % 864e5) / H), Math.floor((ms % H) / 6e4), Math.floor((ms % 6e4) / 1e3)];
+    const txt = (l, v) => { lbl.textContent = l; val.classList.add('countdown__val--txt'); val.textContent = v; };
     if (now < kickoff) {
-      const [d, h, m] = dhm(kickoff - now);
+      const [d, h, m, s] = parts(kickoff - now);
       $('[data-cd="d"]', cd).textContent = d;
-      $('[data-cd="h"]', cd).textContent = String(h).padStart(2, '0');
-      $('[data-cd="m"]', cd).textContent = String(m).padStart(2, '0');
+      $('[data-cd="h"]', cd).textContent = p2(h);
+      $('[data-cd="m"]', cd).textContent = p2(m);
+      $('[data-cd="s"]', cd).textContent = p2(s);
       return;
     }
-    if (now < kickoff + 2 * H) { lbl.textContent = 'En ce moment'; val.textContent = 'Match en cours'; return; }
+    if (now < kickoff + 2 * H) return txt('En ce moment', 'Match en cours');
     if (now < show) {
-      const [, h, m] = dhm(show - now);
+      const [, h, m, s] = parts(show - now);
       lbl.textContent = 'Soirée spectacle dans';
-      val.innerHTML = `${h}<i>h</i>${String(m).padStart(2, '0')}<i>min</i>`;
+      val.classList.remove('countdown__val--txt');
+      val.innerHTML = cell(h, 'heures') + cell(p2(m), 'min') + cell(p2(s), 'sec', 1);
       return;
     }
-    if (now < show + 6 * H) { lbl.textContent = 'En ce moment'; val.textContent = 'Soirée en cours'; return; }
-    lbl.textContent = 'Festival 2026'; val.textContent = 'Merci d’avoir été là';
+    if (now < show + 6 * H) return txt('En ce moment', 'Soirée en cours');
+    txt('Festival 2026', 'Merci d’avoir été là');
   };
   tickCountdown();
-  setInterval(tickCountdown, 30e3);
+  setInterval(tickCountdown, 1e3);
 
   /* =======================================================================
      CARTE : caméra (viewBox) pilotée par le récit
